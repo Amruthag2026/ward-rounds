@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ward Rounds — Patient Records</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #F4F7F9;
+  --white: #FFFFFF;
+  --navy: #1B2B4B;
+  --navy-mid: #2E4270;
+  --blue: #3D6B9E;
+  --blue-light: #EBF2FA;
+  --teal: #2A7F7F;
+  --teal-light: #E6F4F4;
+  --amber: #C47D2E;
+  --amber-light: #FDF3E3;
+  --red: #C0392B;
+  --red-light: #FDECEA;
+  --green: #2E7D5A;
+  --green-light: #E6F5EE;
+  --border: #DDE4ED;
+  --text: #1B2B4B;
+  --text-muted: #5A6B85;
+  --text-dim: #9AAABB;
+  --shadow-sm: 0 1px 4px rgba(27,43,75,0.07);
+  --shadow-md: 0 4px 16px rgba(27,43,75,0.10);
+  --shadow-lg: 0 8px 32px rgba(27,43,75,0.13);
+  --radius: 10px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--navy);
+  padding: 0 2rem;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: var(--shadow-md);
+  position: sticky; top: 0; z-index: 100;
+}
+.header-left { display: flex; align-items: center; gap: 0.75rem; }
+.header-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: rgba(255,255,255,0.12);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+}
+.header-title {
+  font-family: 'Lora', serif;
+  font-size: 1.05rem; font-weight: 600;
+  color: #FFFFFF; letter-spacing: 0.01em;
+}
+.header-subtitle { font-size: 0.72rem; color: rgba(255,255,255,0.5); margin-top: 1px; }
+.header-right { display: flex; align-items: center; gap: 1rem; }
+.live-clock {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem; color: rgba(255,255,255,0.6);
+}
+.btn-new {
+  background: var(--teal); color: #fff;
+  border: none; border-radius: 7px;
+  padding: 0.45rem 1rem; font-size: 0.82rem; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
+  transition: opacity 0.2s, transform 0.15s;
+  font-family: 'Inter', sans-serif;
+}
+.btn-new:hover { opacity: 0.88; transform: translateY(-1px); }
+
+/* ── LAYOUT ── */
+.app {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  min-height: calc(100vh - 60px);
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+}
+.sidebar-header {
+  padding: 1.2rem 1.2rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+.search-box {
+  position: relative;
+}
+.search-box input {
+  width: 100%; padding: 0.55rem 0.75rem 0.55rem 2.2rem;
+  border: 1px solid var(--border); border-radius: 7px;
+  font-size: 0.83rem; background: var(--bg); color: var(--text);
+  outline: none; font-family: 'Inter', sans-serif;
+  transition: border-color 0.2s;
+}
+.search-box input:focus { border-color: var(--blue); }
+.search-box::before {
+  content: '🔍'; position: absolute; left: 0.6rem; top: 50%;
+  transform: translateY(-50%); font-size: 0.75rem; pointer-events: none;
+}
+.patient-count {
+  font-size: 0.72rem; color: var(--text-muted);
+  margin-top: 0.6rem; font-family: 'JetBrains Mono', monospace;
+}
+.patient-list { flex: 1; overflow-y: auto; padding: 0.5rem 0; }
+.patient-item {
+  padding: 0.85rem 1.2rem; cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background 0.15s, border-color 0.15s;
+  display: flex; flex-direction: column; gap: 0.2rem;
+}
+.patient-item:hover { background: var(--blue-light); }
+.patient-item.active {
+  background: var(--blue-light);
+  border-left-color: var(--blue);
+}
+.patient-item-name {
+  font-weight: 600; font-size: 0.88rem; color: var(--text);
+}
+.patient-item-meta {
+  font-size: 0.75rem; color: var(--text-muted);
+  display: flex; gap: 0.5rem;
+}
+.patient-item-ward {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem; background: var(--blue-light);
+  color: var(--blue); padding: 0.1rem 0.4rem; border-radius: 4px;
+}
+.patient-item-date { font-size: 0.7rem; color: var(--text-dim); margin-top: 0.15rem; }
+.empty-state {
+  padding: 2rem 1.2rem; text-align: center;
+  color: var(--text-dim); font-size: 0.85rem;
+}
+
+/* ── MAIN CONTENT ── */
+.main { display: flex; flex-direction: column; }
+
+/* WELCOME SCREEN */
+.welcome {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 1rem; padding: 2rem; text-align: center;
+}
+.welcome-icon { font-size: 3rem; opacity: 0.3; }
+.welcome h2 {
+  font-family: 'Lora', serif; font-size: 1.4rem;
+  color: var(--text-muted); font-weight: 500;
+}
+.welcome p { font-size: 0.88rem; color: var(--text-dim); max-width: 300px; }
+
+/* PATIENT VIEW */
+.patient-view { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.patient-view-header {
+  background: var(--white); border-bottom: 1px solid var(--border);
+  padding: 1.2rem 1.8rem;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  flex-wrap: wrap; gap: 1rem;
+}
+.patient-full-name {
+  font-family: 'Lora', serif; font-size: 1.5rem; font-weight: 600; color: var(--navy);
+}
+.patient-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.chip {
+  font-size: 0.73rem; padding: 0.2rem 0.6rem; border-radius: 100px;
+  font-weight: 500; border: 1px solid;
+}
+.chip-blue { background: var(--blue-light); color: var(--blue); border-color: #C5D9EE; }
+.chip-teal { background: var(--teal-light); color: var(--teal); border-color: #B3D9D9; }
+.chip-amber { background: var(--amber-light); color: var(--amber); border-color: #F0D5B0; }
+.chip-red { background: var(--red-light); color: var(--red); border-color: #F0C0BB; }
+.header-actions { display: flex; gap: 0.6rem; }
+.btn-sm {
+  padding: 0.4rem 0.9rem; border-radius: 6px; font-size: 0.8rem;
+  font-weight: 500; cursor: pointer; border: 1px solid var(--border);
+  background: var(--white); color: var(--text-muted);
+  transition: all 0.15s; font-family: 'Inter', sans-serif;
+  display: flex; align-items: center; gap: 0.35rem;
+}
+.btn-sm:hover { background: var(--bg); border-color: var(--blue); color: var(--blue); }
+.btn-sm.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-light); }
+
+/* TABS */
+.tabs {
+  background: var(--white); border-bottom: 1px solid var(--border);
+  padding: 0 1.8rem; display: flex; gap: 0;
+}
+.tab {
+  padding: 0.75rem 1.2rem; font-size: 0.83rem; font-weight: 500;
+  color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+}
+.tab:hover { color: var(--blue); }
+.tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* CONTENT AREA */
+.content-area { flex: 1; overflow-y: auto; padding: 1.5rem 1.8rem; }
+
+/* INFO GRID */
+.info-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1rem; margin-bottom: 1.5rem;
+}
+.info-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.2rem;
+  box-shadow: var(--shadow-sm);
+}
+.info-card-label {
+  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-dim); font-weight: 600; margin-bottom: 0.3rem;
+}
+.info-card-value { font-size: 0.92rem; color: var(--text); font-weight: 500; }
+
+/* ROUNDS TIMELINE */
+.rounds-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 1rem;
+}
+.rounds-title {
+  font-family: 'Lora', serif; font-size: 1.05rem;
+  font-weight: 600; color: var(--navy);
+}
+.btn-add-round {
+  background: var(--navy); color: #fff;
+  border: none; border-radius: 7px;
+  padding: 0.45rem 1rem; font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
+  transition: opacity 0.2s; font-family: 'Inter', sans-serif;
+}
+.btn-add-round:hover { opacity: 0.85; }
+
+.timeline { display: flex; flex-direction: column; gap: 1rem; }
+.round-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.2rem 1.4rem;
+  box-shadow: var(--shadow-sm); position: relative;
+  border-left: 4px solid var(--blue);
+}
+.round-card.followup { border-left-color: var(--amber); }
+.round-meta {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;
+}
+.round-datetime {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.73rem; color: var(--text-dim);
+}
+.round-doctor {
+  font-size: 0.78rem; font-weight: 600; color: var(--blue);
+}
+.round-section-label {
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--text-dim); font-weight: 600; margin-bottom: 0.3rem; margin-top: 0.75rem;
+}
+.round-section-label:first-of-type { margin-top: 0; }
+.round-notes {
+  font-size: 0.88rem; color: var(--text); line-height: 1.7;
+  white-space: pre-wrap;
+}
+.round-followup-box {
+  background: var(--amber-light); border: 1px solid #F0D5B0;
+  border-radius: 6px; padding: 0.75rem 1rem; margin-top: 0.75rem;
+}
+.round-followup-label {
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--amber); font-weight: 700; margin-bottom: 0.3rem;
+}
+.round-followup-text { font-size: 0.87rem; color: var(--text); white-space: pre-wrap; line-height: 1.7; }
+.no-rounds {
+  text-align: center; padding: 3rem; color: var(--text-dim); font-size: 0.88rem;
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(15,25,50,0.45); backdrop-filter: blur(6px);
+  align-items: center; justify-content: center; padding: 1.5rem;
+}
+.modal-overlay.open { display: flex; animation: fadeIn 0.2s; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.modal {
+  background: var(--white); border-radius: 14px;
+  box-shadow: var(--shadow-lg); width: 100%; max-width: 560px;
+  max-height: 90vh; overflow-y: auto;
+  animation: slideUp 0.25s ease;
+}
+@keyframes slideUp { from{transform:translateY(16px);opacity:0} to{transform:translateY(0);opacity:1} }
+.modal-header {
+  padding: 1.4rem 1.6rem 1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.modal-title {
+  font-family: 'Lora', serif; font-size: 1.1rem;
+  font-weight: 600; color: var(--navy);
+}
+.modal-close {
+  background: var(--bg); border: 1px solid var(--border);
+  width: 30px; height: 30px; border-radius: 6px;
+  cursor: pointer; font-size: 0.9rem; display: flex;
+  align-items: center; justify-content: center; color: var(--text-muted);
+  transition: all 0.15s;
+}
+.modal-close:hover { background: var(--red-light); border-color: var(--red); color: var(--red); }
+.modal-body { padding: 1.4rem 1.6rem; display: flex; flex-direction: column; gap: 1rem; }
+.modal-footer {
+  padding: 1rem 1.6rem 1.4rem;
+  display: flex; justify-content: flex-end; gap: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+/* FORM ELEMENTS */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+.form-group.full { grid-column: 1 / -1; }
+label {
+  font-size: 0.75rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+input, select, textarea {
+  border: 1px solid var(--border); border-radius: 7px;
+  padding: 0.6rem 0.85rem; font-size: 0.88rem;
+  color: var(--text); background: var(--white);
+  font-family: 'Inter', sans-serif; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(61,107,158,0.1);
+}
+textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+.required { color: var(--red); margin-left: 2px; }
+
+/* SECTION DIVIDER */
+.form-section-title {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--blue); font-weight: 700;
+  padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+}
+
+/* BUTTONS */
+.btn-cancel {
+  background: var(--bg); border: 1px solid var(--border);
+  color: var(--text-muted); padding: 0.55rem 1.2rem;
+  border-radius: 7px; font-size: 0.85rem; font-weight: 500;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: all 0.15s;
+}
+.btn-cancel:hover { border-color: var(--text-muted); color: var(--text); }
+.btn-save {
+  background: var(--navy); color: #fff;
+  border: none; padding: 0.55rem 1.4rem;
+  border-radius: 7px; font-size: 0.85rem; font-weight: 600;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: opacity 0.2s;
+}
+.btn-save:hover { opacity: 0.87; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999;
+  background: var(--navy); color: #fff;
+  padding: 0.75rem 1.2rem; border-radius: 8px;
+  font-size: 0.85rem; font-weight: 500;
+  box-shadow: var(--shadow-lg); opacity: 0;
+  transform: translateY(8px); transition: all 0.25s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* PRINT */
+@media print {
+  header, .sidebar, .tabs, .header-actions, .btn-add-round, .rounds-header .btn-add-round { display: none !important; }
+  .app { grid-template-columns: 1fr; }
+  .patient-view { overflow: visible; }
+  .content-area { padding: 0; }
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .info-grid { grid-template-columns: 1fr 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="header-icon">🏥</div>
+    <div>
+      <div class="header-title">Ward Rounds</div>
+      <div class="header-subtitle">Patient Record System</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-clock" id="clock"></div>
+    <button class="btn-new" onclick="openNewPatientModal()">+ New Patient</button>
+  </div>
+</header>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search patients..." oninput="renderSidebar()"/>
+      </div>
+      <div class="patient-count" id="patientCount">0 patients</div>
+    </div>
+    <div class="patient-list" id="patientList">
+      <div class="empty-state">No patients yet.<br/>Click <strong>+ New Patient</strong> to begin.</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="mainArea">
+    <div class="welcome">
+      <div class="welcome-icon">📋</div>
+      <h2>Select a patient</h2>
+      <p>Choose a patient from the list or add a new one to begin recording ward rounds.</p>
+    </div>
+  </main>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL: New Patient -->
+<div class="modal-overlay" id="patientModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="patientModalTitle">Add New Patient</div>
+      <button class="modal-close" onclick="closeModal('patientModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-section-title">Patient Information</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name <span class="required">*</span></label>
+          <input type="text" id="p_name" placeholder="e.g. Ramesh Kumar"/>
+        </div>
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" id="p_age" placeholder="e.g. 45" min="0" max="150"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Gender</label>
+          <select id="p_gender">
+            <option value="">Select</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Blood Group</label>
+          <select id="p_blood">
+            <option value="">Select</option>
+            <option>A+</option><option>A−</option>
+            <option>B+</option><option>B−</option>
+            <option>O+</option><option>O−</option>
+            <option>AB+</option><option>AB−</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Ward / Bed No.</label>
+          <input type="text" id="p_ward" placeholder="e.g. Ward 3 / Bed 12"/>
+        </div>
+        <div class="form-group">
+          <label>Admission Date</label>
+          <input type="date" id="p_admission"/>
+        </div>
+      </div>
+      <div class="form-group full">
+        <label>Diagnosis / Condition</label>
+        <input type="text" id="p_diagnosis" placeholder="e.g. Type 2 Diabetes, Hypertension"/>
+      </div>
+      <div class="form-group full">
+        <label>Known Allergies</label>
+        <input type="text" id="p_allergies" placeholder="e.g. Penicillin, Sulfa drugs (or None)"/>
+      </div>
+      <div class="form-group full">
+        <label>Emergency Contact</label>
+        <input type="text" id="p_contact" placeholder="Name & phone number"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('patientModal')">Cancel</button>
+      <button class="btn-save" onclick="savePatient()">Save Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add Round -->
+<div class="modal-overlay" id="roundModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📝 Add Ward Round Entry</div>
+      <button class="modal-close" onclick="closeModal('roundModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-section-title">Round Details</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date <span class="required">*</span></label>
+          <input type="date" id="r_date"/>
+        </div>
+        <div class="form-group">
+          <label>Time <span class="required">*</span></label>
+          <input type="time" id="r_time"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Doctor / Staff Name <span class="required">*</span></label>
+          <input type="text" id="r_doctor" placeholder="e.g. Dr. Priya Sharma"/>
+        </div>
+      </div>
+
+      <div class="form-section-title" style="margin-top:0.5rem">Vitals</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>BP (mmHg)</label>
+          <input type="text" id="r_bp" placeholder="e.g. 120/80"/>
+        </div>
+        <div class="form-group">
+          <label>Temperature (°F)</label>
+          <input type="text" id="r_temp" placeholder="e.g. 98.6"/>
+        </div>
+        <div class="form-group">
+          <label>Pulse (bpm)</label>
+          <input type="text" id="r_pulse" placeholder="e.g. 72"/>
+        </div>
+        <div class="form-group">
+          <label>SpO₂ (%)</label>
+          <input type="text" id="r_spo2" placeholder="e.g. 98"/>
+        </div>
+      </div>
+
+      <div class="form-section-title" style="margin-top:0.5rem">Doctor's Notes</div>
+      <div class="form-group full">
+        <label>Observations & Assessment <span class="required">*</span></label>
+        <textarea id="r_notes" placeholder="Patient condition, symptoms, clinical observations, treatment given..."></textarea>
+      </div>
+      <div class="form-group full">
+        <label>Medications Prescribed / Updated</label>
+        <textarea id="r_meds" placeholder="e.g. Tab. Metformin 500mg BD, Inj. Insulin 10 units SC..."></textarea>
+      </div>
+
+      <div class="form-section-title" style="margin-top:0.5rem">Handover to Next Staff</div>
+      <div class="form-group full">
+        <label>Follow-up Instructions</label>
+        <textarea id="r_followup" placeholder="e.g. Monitor BP every 4 hrs, check fasting sugar at 6 AM, call surgeon if pain persists..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('roundModal')">Cancel</button>
+      <button class="btn-save" onclick="saveRound()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let patients = JSON.parse(localStorage.getItem('ward_patients') || '[]');
+let activeId = null;
+let activeTab = 'rounds';
+let editingPatientId = null;
+
+function save() {
+  localStorage.setItem('ward_patients', JSON.stringify(patients));
+}
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) +
+    '  ' +
+    now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── MODAL ──
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+});
+
+// ── NEW PATIENT MODAL ──
+function openNewPatientModal() {
+  editingPatientId = null;
+  document.getElementById('patientModalTitle').textContent = 'Add New Patient';
+  ['p_name','p_age','p_gender','p_blood','p_ward','p_diagnosis','p_allergies','p_contact'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('p_admission').value = new Date().toISOString().split('T')[0];
+  document.getElementById('patientModal').classList.add('open');
+}
+
+function openEditPatientModal(id) {
+  const p = patients.find(x => x.id === id);
+  if (!p) return;
+  editingPatientId = id;
+  document.getElementById('patientModalTitle').textContent = 'Edit Patient';
+  document.getElementById('p_name').value = p.name || '';
+  document.getElementById('p_age').value = p.age || '';
+  document.getElementById('p_gender').value = p.gender || '';
+  document.getElementById('p_blood').value = p.blood || '';
+  document.getElementById('p_ward').value = p.ward || '';
+  document.getElementById('p_admission').value = p.admission || '';
+  document.getElementById('p_diagnosis').value = p.diagnosis || '';
+  document.getElementById('p_allergies').value = p.allergies || '';
+  document.getElementById('p_contact').value = p.contact || '';
+  document.getElementById('patientModal').classList.add('open');
+}
+
+function savePatient() {
+  const name = document.getElementById('p_name').value.trim();
+  if (!name) { showToast('⚠️ Patient name is required.'); return; }
+
+  const data = {
+    name,
+    age: document.getElementById('p_age').value,
+    gender: document.getElementById('p_gender').value,
+    blood: document.getElementById('p_blood').value,
+    ward: document.getElementById('p_ward').value,
+    admission: document.getElementById('p_admission').value,
+    diagnosis: document.getElementById('p_diagnosis').value,
+    allergies: document.getElementById('p_allergies').value,
+    contact: document.getElementById('p_contact').value,
+  };
+
+  if (editingPatientId) {
+    const idx = patients.findIndex(x => x.id === editingPatientId);
+    patients[idx] = { ...patients[idx], ...data };
+    showToast('✅ Patient record updated.');
+  } else {
+    data.id = Date.now().toString();
+    data.rounds = [];
+    patients.unshift(data);
+    activeId = data.id;
+    showToast('✅ Patient added successfully.');
+  }
+
+  save();
+  closeModal('patientModal');
+  renderSidebar();
+  if (activeId) renderMain();
+}
+
+function deletePatient(id) {
+  if (!confirm('Delete this patient and all their records? This cannot be undone.')) return;
+  patients = patients.filter(p => p.id !== id);
+  if (activeId === id) { activeId = null; renderMain(); }
+  save();
+  renderSidebar();
+  showToast('🗑️ Patient record deleted.');
+}
+
+// ── ROUND MODAL ──
+function openRoundModal() {
+  const now = new Date();
+  document.getElementById('r_date').value = now.toISOString().split('T')[0];
+  document.getElementById('r_time').value = now.toTimeString().slice(0,5);
+  ['r_doctor','r_bp','r_temp','r_pulse','r_spo2','r_notes','r_meds','r_followup'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('roundModal').classList.add('open');
+}
+
+function saveRound() {
+  const doctor = document.getElementById('r_doctor').value.trim();
+  const notes  = document.getElementById('r_notes').value.trim();
+  const date   = document.getElementById('r_date').value;
+  const time   = document.getElementById('r_time').value;
+  if (!doctor || !notes || !date || !time) {
+    showToast('⚠️ Date, time, doctor name and observations are required.'); return;
+  }
+  const p = patients.find(x => x.id === activeId);
+  if (!p) return;
+  const round = {
+    id: Date.now().toString(),
+    date, time, doctor,
+    bp: document.getElementById('r_bp').value,
+    temp: document.getElementById('r_temp').value,
+    pulse: document.getElementById('r_pulse').value,
+    spo2: document.getElementById('r_spo2').value,
+    notes,
+    meds: document.getElementById('r_meds').value.trim(),
+    followup: document.getElementById('r_followup').value.trim(),
+  };
+  p.rounds = p.rounds || [];
+  p.rounds.unshift(round);
+  save();
+  closeModal('roundModal');
+  renderMain();
+  showToast('✅ Ward round entry saved.');
+}
+
+// ── RENDER SIDEBAR ──
+function renderSidebar() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = patients.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    (p.ward || '').toLowerCase().includes(q) ||
+    (p.diagnosis || '').toLowerCase().includes(q)
+  );
+  document.getElementById('patientCount').textContent =
+    `${filtered.length} patient${filtered.length !== 1 ? 's' : ''}`;
+
+  const list = document.getElementById('patientList');
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state">${q ? 'No results found.' : 'No patients yet.<br/>Click <strong>+ New Patient</strong> to begin.'}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(p => {
+    const lastRound = (p.rounds || [])[0];
+    const lastDate  = lastRound
+      ? new Date(lastRound.date).toLocaleDateString('en-IN', {day:'2-digit', month:'short'})
+      : 'No rounds yet';
+    return `
+      <div class="patient-item ${p.id === activeId ? 'active' : ''}" onclick="selectPatient('${p.id}')">
+        <div class="patient-item-name">${p.name}</div>
+        <div class="patient-item-meta">
+          ${p.age ? `<span>${p.age}y</span>` : ''}
+          ${p.gender ? `<span>${p.gender}</span>` : ''}
+          ${p.ward ? `<span class="patient-item-ward">${p.ward}</span>` : ''}
+        </div>
+        <div class="patient-item-date">${p.diagnosis ? `${p.diagnosis} · ` : ''}Last round: ${lastDate}</div>
+      </div>`;
+  }).join('');
+}
+
+// ── SELECT PATIENT ──
+function selectPatient(id) {
+  activeId = id;
+  activeTab = 'rounds';
+  renderSidebar();
+  renderMain();
+}
+
+// ── RENDER MAIN ──
+function renderMain() {
+  const main = document.getElementById('mainArea');
+  if (!activeId) {
+    main.innerHTML = `<div class="welcome">
+      <div class="welcome-icon">📋</div>
+      <h2>Select a patient</h2>
+      <p>Choose a patient from the list or add a new one to begin recording ward rounds.</p>
+    </div>`;
+    return;
+  }
+  const p = patients.find(x => x.id === activeId);
+  if (!p) return;
+  const rounds = p.rounds || [];
+
+  const chipAllergy = p.allergies && p.allergies.toLowerCase() !== 'none' && p.allergies
+    ? `<span class="chip chip-red">⚠ Allergy: ${p.allergies}</span>` : '';
+  const chipBlood = p.blood ? `<span class="chip chip-teal">🩸 ${p.blood}</span>` : '';
+  const chipWard = p.ward ? `<span class="chip chip-blue">🛏 ${p.ward}</span>` : '';
+  const chipDx = p.diagnosis ? `<span class="chip chip-amber">${p.diagnosis}</span>` : '';
+
+  main.innerHTML = `
+    <div class="patient-view">
+      <div class="patient-view-header">
+        <div>
+          <div class="patient-full-name">${p.name}</div>
+          <div class="patient-chips">${chipWard}${chipBlood}${chipDx}${chipAllergy}</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-sm" onclick="window.print()">🖨 Print</button>
+          <button class="btn-sm" onclick="openEditPatientModal('${p.id}')">✏️ Edit</button>
+          <button class="btn-sm danger" onclick="deletePatient('${p.id}')">🗑 Delete</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab ${activeTab==='rounds'?'active':''}" onclick="switchTab('rounds')">Ward Rounds (${rounds.length})</div>
+        <div class="tab ${activeTab==='info'?'active':''}" onclick="switchTab('info')">Patient Info</div>
+      </div>
+
+      <div class="content-area">
+        ${activeTab === 'rounds' ? renderRoundsTab(p) : renderInfoTab(p)}
+      </div>
+    </div>`;
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  renderMain();
+}
+
+function renderInfoTab(p) {
+  const fields = [
+    ['Full Name', p.name],
+    ['Age', p.age ? `${p.age} years` : '—'],
+    ['Gender', p.gender || '—'],
+    ['Blood Group', p.blood || '—'],
+    ['Ward / Bed', p.ward || '—'],
+    ['Admission Date', p.admission ? new Date(p.admission).toLocaleDateString('en-IN', {day:'2-digit',month:'long',year:'numeric'}) : '—'],
+    ['Diagnosis', p.diagnosis || '—'],
+    ['Known Allergies', p.allergies || '—'],
+    ['Emergency Contact', p.contact || '—'],
+  ];
+  return `<div class="info-grid" style="grid-template-columns: repeat(3, 1fr);">
+    ${fields.map(([label, val]) => `
+      <div class="info-card">
+        <div class="info-card-label">${label}</div>
+        <div class="info-card-value">${val}</div>
+      </div>`).join('')}
+  </div>`;
+}
+
+function renderRoundsTab(p) {
+  const rounds = p.rounds || [];
+  const addBtn = `<div class="rounds-header">
+    <div class="rounds-title">Round Entries</div>
+    <button class="btn-add-round" onclick="openRoundModal()">+ Add Round Entry</button>
+  </div>`;
+
+  if (rounds.length === 0) {
+    return addBtn + `<div class="no-rounds">No ward round entries yet.<br/>Click <strong>+ Add Round Entry</strong> to log the first round.</div>`;
+  }
+
+  const cards = rounds.map((r, idx) => {
+    const dateStr = r.date ? new Date(r.date).toLocaleDateString('en-IN', {weekday:'short', day:'2-digit', month:'short', year:'numeric'}) : '';
+    const vitals = [r.bp && `BP ${r.bp}`, r.temp && `Temp ${r.temp}°F`, r.pulse && `Pulse ${r.pulse}`, r.spo2 && `SpO₂ ${r.spo2}%`].filter(Boolean).join('  ·  ');
+
+    return `<div class="round-card ${r.followup ? 'followup' : ''}">
+      <div class="round-meta">
+        <div>
+          <div class="round-doctor">${r.doctor}</div>
+          <div class="round-datetime">📅 ${dateStr}  ⏰ ${r.time}</div>
+        </div>
+        <button class="btn-sm danger" onclick="deleteRound('${p.id}','${r.id}')" style="font-size:0.72rem;padding:0.3rem 0.6rem;">🗑</button>
+      </div>
+      ${vitals ? `<div style="background:var(--blue-light);border-radius:6px;padding:0.5rem 0.8rem;font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--blue);margin-bottom:0.75rem;">${vitals}</div>` : ''}
+      <div class="round-section-label">Observations & Assessment</div>
+      <div class="round-notes">${escHtml(r.notes)}</div>
+      ${r.meds ? `<div class="round-section-label">Medications</div><div class="round-notes">${escHtml(r.meds)}</div>` : ''}
+      ${r.followup ? `<div class="round-followup-box"><div class="round-followup-label">🔄 Handover — Follow-up for Next Staff</div><div class="round-followup-text">${escHtml(r.followup)}</div></div>` : ''}
+    </div>`;
+  }).join('');
+
+  return addBtn + `<div class="timeline">${cards}</div>`;
+}
+
+function deleteRound(patientId, roundId) {
+  if (!confirm('Delete this round entry?')) return;
+  const p = patients.find(x => x.id === patientId);
+  if (!p) return;
+  p.rounds = p.rounds.filter(r => r.id !== roundId);
+  save();
+  renderMain();
+  showToast('🗑️ Round entry deleted.');
+}
+
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>');
+}
+
+// ── INIT ──
+renderSidebar();
+renderMain();
+</script>
+</body>
+</html>
