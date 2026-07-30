@@ -23,7 +23,7 @@ A lightweight, browser-based digital patient record system built for hospital wa
 
 ## 🚀 Live Demo
 
-🔗 **[View Live Demo](https://your-live-url.netlify.app)**
+🔗 **[View Live Demo]( https://amruthag2026.github.io/ward-rounds/)**
 
 > *(Replace this link with your Netlify/GitHub Pages URL after deployment)*
 
